@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Invoice xsi:schemaLocation="urn:GEINV:eInvoiceMessage:A0401:3.1 A0401.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:GEINV:eInvoiceMessage:A0401:3.1">
+  <Main>
+    <InvoiceNumber>PD88444028</InvoiceNumber>
+    <InvoiceDate>20250625</InvoiceDate>
+    <InvoiceTime>09:53:51</InvoiceTime>
+    <Seller>
+      <Identifier>29131488</Identifier>
+      <Name>高更精密工業有限公司</Name>
+      <Address>桃園市八德區華康街207巷22弄17號</Address>
+    </Seller>
+    <Buyer>
+      <Identifier>03089008</Identifier>
+      <Name>中國砂輪企業股份有限公司</Name>
+      <Address>新北市樹林區中山路2段151巷16號;C組 收23850 台灣</Address>
+    </Buyer>
+    <InvoiceType>07</InvoiceType>
+    <DonateMark>0</DonateMark>
+  </Main>
+  <Details>
+    <ProductItem>
+      <Description>S1-6203ZZ/G1</Description>
+      <Quantity>30</Quantity>
+      <UnitPrice>95</UnitPrice>
+      <Amount>2850</Amount>
+      <SequenceNumber>1</SequenceNumber>
+    </ProductItem>
+    <ProductItem>
+      <Description>6005LLUCM/L542 (TPI)</Description>
+      <Quantity>20</Quantity>
+      <UnitPrice>60</UnitPrice>
+      <Amount>1200</Amount>
+      <SequenceNumber>2</SequenceNumber>
+    </ProductItem>
+    <ProductItem>
+      <Description>6012ZZCM/5K盒裝 (NTN)</Description>
+      <Quantity>30</Quantity>
+      <UnitPrice>360</UnitPrice>
+      <Amount>10800</Amount>
+      <SequenceNumber>3</SequenceNumber>
+    </ProductItem>
+  </Details>
+  <Amount>
+    <SalesAmount>14850</SalesAmount>
+    <TaxType>1</TaxType>
+    <TaxRate>0.05</TaxRate>
+    <TaxAmount>743</TaxAmount>
+    <TotalAmount>15593</TotalAmount>
+  </Amount>
+</Invoice>

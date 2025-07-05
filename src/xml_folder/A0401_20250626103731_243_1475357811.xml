@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Invoice xsi:schemaLocation="urn:GEINV:eInvoiceMessage:A0401:3.1 A0401.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="urn:GEINV:eInvoiceMessage:A0401:3.1">
+  <Main>
+    <InvoiceNumber>PD88444029</InvoiceNumber>
+    <InvoiceDate>20250626</InvoiceDate>
+    <InvoiceTime>09:56:06</InvoiceTime>
+    <Seller>
+      <Identifier>29131488</Identifier>
+      <Name>高更精密工業有限公司</Name>
+      <Address>桃園市八德區華康街207巷22弄17號</Address>
+    </Seller>
+    <Buyer>
+      <Identifier>91422654</Identifier>
+      <Name>全德企業社</Name>
+      <Address>新北市蘆洲區復興路227巷28弄4號24744 台灣</Address>
+    </Buyer>
+    <InvoiceType>07</InvoiceType>
+    <DonateMark>0</DonateMark>
+  </Main>
+  <Details>
+    <ProductItem>
+      <Description>6204ZZCM/L542 (TPI)</Description>
+      <Quantity>30</Quantity>
+      <UnitPrice>46.966666</UnitPrice>
+      <Amount>1409</Amount>
+      <SequenceNumber>1</SequenceNumber>
+    </ProductItem>
+    <ProductItem>
+      <Description>6305ZZCM/L542 (TPI)</Description>
+      <Quantity>30</Quantity>
+      <UnitPrice>81</UnitPrice>
+      <Amount>2430</Amount>
+      <SequenceNumber>2</SequenceNumber>
+    </ProductItem>
+    <ProductItem>
+      <Description>6306ZZCM/L542 (TPI)</Description>
+      <Quantity>25</Quantity>
+      <UnitPrice>105.32</UnitPrice>
+      <Amount>2633</Amount>
+      <SequenceNumber>3</SequenceNumber>
+    </ProductItem>
+    <ProductItem>
+      <Description>6308ZZCM/L542 (TPI)</Description>
+      <Quantity>15</Quantity>
+      <UnitPrice>196</UnitPrice>
+      <Amount>2940</Amount>
+      <SequenceNumber>4</SequenceNumber>
+    </ProductItem>
+  </Details>
+  <Amount>
+    <SalesAmount>9412</SalesAmount>
+    <TaxType>1</TaxType>
+    <TaxRate>0.05</TaxRate>
+    <TaxAmount>471</TaxAmount>
+    <TotalAmount>9883</TotalAmount>
+  </Amount>
+</Invoice>
