@@ -15,10 +15,13 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime
-from typing import List
+from typing import Any, Dict, List, Optional
 
 NAMESPACE = {"inv": "urn:GEINV:eInvoiceMessage:A0401:3.1"}
-MAX_COLS = 60  # total columns per record
+# Column counts for each record type, based on CSV sample analysis.
+H_COLS = 5
+M_COLS = 22
+D_COLS = 8
 
 
 def _get_text(elem, xpath: str) -> str:
@@ -27,17 +30,35 @@ def _get_text(elem, xpath: str) -> str:
     return found.text.strip() if found is not None and found.text else ""
 
 
-def parse_invoice(xml_path: str):
+def parse_invoice(xml_path: str) -> Optional[Dict[str, Any]]:
     """Parse a single invoice XML and return structured data."""
     tree = ET.parse(xml_path)
     root = tree.getroot()
 
     main = root.find("inv:Main", NAMESPACE)
+    if main is None:
+        print(f"Warning: <Main> tag not found in {xml_path}. Skipping.")
+        return None
+
     amount = root.find("inv:Amount", NAMESPACE)
+    if amount is None:
+        print(f"Warning: <Amount> tag not found in {xml_path}. Skipping.")
+        return None
+
     details = root.find("inv:Details", NAMESPACE)
+    if details is None:
+        print(f"Warning: <Details> tag not found in {xml_path}. Skipping.")
+        return None
 
     seller = main.find("inv:Seller", NAMESPACE)
+    if seller is None:
+        print(f"Warning: <Seller> tag not found in {xml_path}. Skipping.")
+        return None
+
     buyer = main.find("inv:Buyer", NAMESPACE)
+    if buyer is None:
+        print(f"Warning: <Buyer> tag not found in {xml_path}. Skipping.")
+        return None
 
     invoice_number = _get_text(main, "inv:InvoiceNumber")
     invoice_date = _get_text(main, "inv:InvoiceDate")  # YYYYMMDD
@@ -83,7 +104,7 @@ def parse_invoice(xml_path: str):
 
 
 def build_h_record(seller: dict, phone: str = "") -> List[str]:
-    row = [""] * MAX_COLS
+    row = [""] * H_COLS
     row[0] = "H"
     row[1] = seller["Identifier"]
     row[2] = seller["Name"]
@@ -93,7 +114,7 @@ def build_h_record(seller: dict, phone: str = "") -> List[str]:
 
 
 def build_m_record(inv: dict) -> List[str]:
-    row = [""] * MAX_COLS
+    row = [""] * M_COLS
     row[0] = "M"
     row[1] = inv["InvoiceNumber"]
     row[2] = inv["DateTime"]
@@ -110,7 +131,7 @@ def build_m_record(inv: dict) -> List[str]:
 
 
 def build_d_record(item: dict) -> List[str]:
-    row = [""] * MAX_COLS
+    row = [""] * D_COLS
     row[0] = "D"
     row[1] = item["Description"]
     row[2] = item["Quantity"]
@@ -162,16 +183,23 @@ def main():
     ref_seller = None
     for path in xml_paths:
         data = parse_invoice(path)
+        if data is None:
+            continue
+
         if ref_seller is None:
             ref_seller = data["seller"]
         elif data["seller"]["Identifier"] != ref_seller["Identifier"]:
             sys.exit(f"Seller mismatch in file {path}")
         invoices.append(data)
 
+    if not invoices:
+        sys.exit("No valid invoice data found in XML files.")
+
     # sort invoices by invoice number
     invoices.sort(key=lambda x: x["invoice"]["InvoiceNumber"])
 
     rows = []
+
     rows.append(build_h_record(ref_seller, args.seller_phone))
     for inv in invoices:
         rows.append(build_m_record(inv["invoice"]))

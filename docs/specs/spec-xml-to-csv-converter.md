@@ -56,14 +56,14 @@
 
 ## 4. 功能需求 (Functional Requirements)
 
-| 代號      | 描述                                                                        |
-| --------- | --------------------------------------------------------------------------- |
-| **FR‑01** | 程式能接收 `--input`, `--output` 參數；若缺省則使用工作目錄。               |
-| **FR‑02** | 支援 `--seller-phone`, `--encoding`, `--skip-invalid`, `--log-level` 參數。 |
-| **FR‑03** | 若偵測到賣方不一致，程式須結束並回傳 exit code 2。                          |
-| **FR‑04** | 處理 1,000 份 XML ≤ 60 s (測試環境：8 vCPU / 4 GB)。                        |
-| **FR‑05** | 當 `--skip-invalid` 啟用時，無法解析之檔案須被略過並於 log 告警。           |
-| **FR‑06** | 產出 CSV 欄位數固定 59；未使用欄位以空字串保留。                            |
+| 代號      | 描述                                                                          |
+| --------- | ----------------------------------------------------------------------------- |
+| **FR‑01** | 程式能接收 `--input`, `--output` 參數；若缺省則使用工作目錄。                 |
+| **FR‑02** | 支援 `--seller-phone`, `--encoding`, `--skip-invalid`, `--log-level` 參數。   |
+| **FR‑03** | 若偵測到賣方不一致，程式須結束並回傳 exit code 2。                            |
+| **FR‑04** | 處理 1,000 份 XML ≤ 60 s (測試環境：8 vCPU / 4 GB)。                          |
+| **FR‑05** | 當 `--skip-invalid` 啟用時，無法解析之檔案須被略過並於 log 告警。             |
+| **FR‑06** | 產出 CSV 應符合 H/M/D 各自的欄位數 (H:5, M:23, D:8)；未使用欄位以空字串保留。 |
 
 ---
 
@@ -71,14 +71,13 @@
 
 ### 5.1 H Record – 賣方 (唯一)
 
-| #    | CSV 欄位 | 來源 XPath                        | 型別 | 備註     |
-| ---- | -------- | --------------------------------- | ---- | -------- |
-| 1    | 紀錄類型 | 固定值 `H`                        | str  |          |
-| 2    | 賣方統編 | `/Invoice/Main/Seller/Identifier` | str  |          |
-| 3    | 賣方名稱 | `/Invoice/Main/Seller/Name`       | str  |          |
-| 4    | 賣方地址 | `/Invoice/Main/Seller/Address`    | str  |          |
-| 5    | 賣方電話 | CLI 參數 `--seller-phone`         | str  | 空值允許 |
-| 6‑59 | (保留)   | –                                 | –    | 留空     |
+| #   | CSV 欄位 | 來源 XPath                        | 型別 | 備註     |
+| --- | -------- | --------------------------------- | ---- | -------- |
+| 1   | 紀錄類型 | 固定值 `H`                        | str  |          |
+| 2   | 賣方統編 | `/Invoice/Main/Seller/Identifier` | str  |          |
+| 3   | 賣方名稱 | `/Invoice/Main/Seller/Name`       | str  |          |
+| 4   | 賣方地址 | `/Invoice/Main/Seller/Address`    | str  |          |
+| 5   | 賣方電話 | CLI 參數 `--seller-phone`         | str  | 空值允許 |
 
 ### 5.2 M Record – 發票主檔
 
@@ -96,18 +95,18 @@
 | 10    | 銷售額合計   | `/Invoice/Amount/SalesAmount`    | int  | 未稅                  |
 | 11    | 稅額         | `/Invoice/Amount/TaxAmount`      | int  |                       |
 | 12    | 總計         | `/Invoice/Amount/TotalAmount`    | int  | 含稅                  |
-| 13‑59 | (保留)       | –                                | –    | 留空                  |
+| 13‑22 | (保留)       | –                                | –    | 留空                  |
 
 ### 5.3 D Record – 發票明細
 
-| #    | CSV 欄位 | XPath                     | 型別      | 備註 |
-| ---- | -------- | ------------------------- | --------- | ---- |
-| 1    | 紀錄類型 | 固定值 `D`                | str       |      |
-| 2    | 品名     | `ProductItem/Description` | str       |      |
-| 3    | 數量     | `ProductItem/Quantity`    | int/float |      |
-| 4    | 單價     | `ProductItem/UnitPrice`   | float     |      |
-| 5    | 金額     | `ProductItem/Amount`      | int       |      |
-| 6‑59 | (保留)   | –                         | –         | 留空 |
+| #   | CSV 欄位 | XPath                     | 型別      | 備註 |
+| --- | -------- | ------------------------- | --------- | ---- |
+| 1   | 紀錄類型 | 固定值 `D`                | str       |      |
+| 2   | 品名     | `ProductItem/Description` | str       |      |
+| 3   | 數量     | `ProductItem/Quantity`    | int/float |      |
+| 4   | 單價     | `ProductItem/UnitPrice`   | float     |      |
+| 5   | 金額     | `ProductItem/Amount`      | int       |      |
+| 6‑8 | (保留)   | –                         | –         | 留空 |
 
 ---
 
