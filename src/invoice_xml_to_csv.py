@@ -81,6 +81,7 @@ def parse_invoice(xml_path: str) -> Optional[Dict[str, Any]]:
         "invoice": {
             "InvoiceNumber": invoice_number,
             "DateTime": formatted_dt,
+            "DateTimeObject": dt,
             "InvoiceType": _get_text(main, "inv:InvoiceType"),
             "BuyerID": _get_text(buyer, "inv:Identifier"),
             "BuyerName": _get_text(buyer, "inv:Name"),
@@ -127,6 +128,15 @@ def build_m_record(inv: dict) -> List[str]:
     row[9] = inv["SalesAmount"]
     row[10] = inv["TaxAmount"]
     row[11] = inv["TotalAmount"]
+
+    # For zero-rated invoices (TaxType=2, TaxRate=0), add extra fields
+    # for customs clearance, based on a specific user requirement.
+    if inv["TaxType"] == "2" and inv["TaxRate"] == "0":
+        row[12] = "1"
+        row[13] = "1"  # Column 14
+        # Column 15 is intentionally blank.
+        row[15] = "74"  # Column 16
+
     return row
 
 
@@ -195,8 +205,13 @@ def main():
     if not invoices:
         sys.exit("No valid invoice data found in XML files.")
 
-    # sort invoices by invoice number
-    invoices.sort(key=lambda x: x["invoice"]["InvoiceNumber"])
+    # sort invoices by date/time, then by invoice number
+    invoices.sort(
+        key=lambda x: (
+            x["invoice"]["DateTimeObject"],
+            int(x["invoice"]["InvoiceNumber"][2:]),
+        )
+    )
 
     rows = []
 
@@ -208,7 +223,7 @@ def main():
 
     first_no = invoices[0]["invoice"]["InvoiceNumber"]
     last_no = invoices[-1]["invoice"]["InvoiceNumber"]
-    out_file = f"A0401_合併_{first_no}～{last_no}_V4.csv"
+    out_file = f"A0401_合併_{first_no}～{last_no}.csv"
     out_path = os.path.join(args.output_dir, out_file)
     write_csv(rows, out_path)
     print("CSV generated:", out_path)

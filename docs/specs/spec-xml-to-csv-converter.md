@@ -1,6 +1,6 @@
 # 產品需求文件 (PRD)：A0401 電子發票 XML ➜ CSV 批次轉換器
 
-**版本**：1.1  **最後更新**：2025‑07‑03
+**版本**：1.2  **最後更新**：2025‑07‑05
 **作者**：李明杰
 
 ---
@@ -41,7 +41,7 @@
     - XML schema & 基本欄位完整性。
     - 所有檔案 `/Invoice/Main/Seller/Identifier` 必須一致。
 
-4. 依發票號碼升冪排序。
+4. 依發票日期時間 (升冪)、再依發票號碼 (升冪) 排序。
 5. 產生：
 
     - 1 筆 **H**(Header) – 取第一檔賣方資訊。
@@ -81,21 +81,25 @@
 
 ### 5.2 M Record – 發票主檔
 
-| #     | CSV 欄位     | XPath                            | 型別 | 備註                  |
-| ----- | ------------ | -------------------------------- | ---- | --------------------- |
-| 1     | 紀錄類型     | 固定值 `M`                       | str  |                       |
-| 2     | 發票號碼     | `/Invoice/Main/InvoiceNumber`    | str  |                       |
-| 3     | 發票日期時間 | Date + Time                      | str  | `YYYY/MM/DD HH:mm:ss` |
-| 4     | 發票類型     | `/Invoice/Main/InvoiceType`      | str  |                       |
-| 5     | 買方統編     | `/Invoice/Main/Buyer/Identifier` | str  |                       |
-| 6     | 買方名稱     | `/Invoice/Main/Buyer/Name`       | str  |                       |
-| 7     | 買方地址     | `/Invoice/Main/Buyer/Address`    | str  |                       |
-| 8     | 課稅別       | `/Invoice/Amount/TaxType`        | int  |                       |
-| 9     | 稅率(%)      | `/Invoice/Amount/TaxRate × 100`  | int  | 四捨五入              |
-| 10    | 銷售額合計   | `/Invoice/Amount/SalesAmount`    | int  | 未稅                  |
-| 11    | 稅額         | `/Invoice/Amount/TaxAmount`      | int  |                       |
-| 12    | 總計         | `/Invoice/Amount/TotalAmount`    | int  | 含稅                  |
-| 13‑22 | (保留)       | –                                | –    | 留空                  |
+| #     | CSV 欄位     | XPath                                | 型別 | 備註                                                           |
+| ----- | ------------ | ------------------------------------ | ---- | -------------------------------------------------------------- |
+| 1     | 紀錄類型     | 固定值 `M`                           | str  |                                                                |
+| 2     | 發票號碼     | `/Invoice/Main/InvoiceNumber`        | str  |                                                                |
+| 3     | 發票日期時間 | Date + Time                          | str  | `YYYY/MM/DD HH:mm:ss`                                          |
+| 4     | 發票類型     | `/Invoice/Main/InvoiceType`          | str  |                                                                |
+| 5     | 買方統編     | `/Invoice/Main/Buyer/Identifier`     | str  |                                                                |
+| 6     | 買方名稱     | `/Invoice/Main/Buyer/Name`           | str  |                                                                |
+| 7     | 買方地址     | `/Invoice/Main/Buyer/Address`        | str  |                                                                |
+| 8     | 課稅別       | `/Invoice/Amount/TaxType`            | int  | 1:應稅, 2:零稅率, 3:免稅                                       |
+| 9     | 稅率(%)      | `/Invoice/Amount/TaxRate × 100`      | int  | 四捨五入                                                       |
+| 10    | 銷售額合計   | `/Invoice/Amount/SalesAmount`        | int  | 未稅                                                           |
+| 11    | 稅額         | `/Invoice/Amount/TaxAmount`          | int  |                                                                |
+| 12    | 總計         | `/Invoice/Amount/TotalAmount`        | int  | 含稅                                                           |
+| 13    | 通關方式註記 | `/Invoice/Main/CustomsClearanceMark` | str  | **零稅率 (課稅別=2) 發票專用**<br>1:非經海關出口, 2:經海關出口 |
+| 14    | (保留)       | 固定值 `1`                           | str  | **零稅率 (課稅別=2) 發票專用**                                 |
+| 15    | (保留)       | –                                    | –    | 留空                                                           |
+| 16    | (保留)       | 固定值 `74`                          | str  | **零稅率 (課稅別=2) 發票專用**                                 |
+| 17‑22 | (保留)       | –                                    | –    | 留空                                                           |
 
 ### 5.3 D Record – 發票明細
 
