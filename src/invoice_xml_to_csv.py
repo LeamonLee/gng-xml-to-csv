@@ -11,11 +11,14 @@ The script follows the specification in PRD 'XML 轉 CSV 轉換器'.
 
 import argparse
 import csv
+import msvcrt
 import os
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+
+__version__ = "0.0.1"
 
 NAMESPACE = {"inv": "urn:GEINV:eInvoiceMessage:A0401:3.1"}
 # Column counts for each record type, based on CSV sample analysis.
@@ -156,20 +159,35 @@ def write_csv(rows: List[List[str]], out_path: str):
         writer.writerows(rows)
 
 
+def get_base_path():
+    """Gets the base path, accounting for PyInstaller."""
+    if getattr(sys, "frozen", False):
+        # Running as a bundle
+        base_path = os.path.dirname(sys.executable)
+    else:
+        # Running as a script
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return base_path
+
+
 def main():
+    print(f"invoice_xml_to_csv.py v{__version__}")
+    base_path = get_base_path()
+    # print(f"Base path determined to be: {base_path}")
+
     parser = argparse.ArgumentParser(
         description="Convert A0401 XML files to a merged CSV."
     )
     parser.add_argument(
         "-i",
         "--input-dir",
-        default="input",
-        help="Folder with XML files (default: input)",
+        default=os.path.join(base_path, "input", "invoice"),
+        help="Folder with A0401 XML files (default: input)",
     )
     parser.add_argument(
         "-o",
         "--output-dir",
-        default="output",
+        default=os.path.join(base_path, "output", "invoice"),
         help="Folder to write CSV (default: output)",
     )
     parser.add_argument(
@@ -186,8 +204,12 @@ def main():
         for f in os.listdir(args.input_dir)
         if f.lower().endswith(".xml")
     ]
+    print(f"Found {len(xml_paths)} XML files in {args.input_dir}")
     if not xml_paths:
-        sys.exit("No XML files found in input directory")
+        print("No XML files found in input directory")
+        print("Press any key to exit...")
+        msvcrt.getch()
+        sys.exit()
 
     invoices = []
     ref_seller = None
@@ -199,11 +221,18 @@ def main():
         if ref_seller is None:
             ref_seller = data["seller"]
         elif data["seller"]["Identifier"] != ref_seller["Identifier"]:
-            sys.exit(f"Seller mismatch in file {path}")
+            print(f"Seller mismatch in file {path}")
+            print("Press any key to exit...")
+            msvcrt.getch()
+            sys.exit(1)
+
         invoices.append(data)
 
     if not invoices:
-        sys.exit("No valid invoice data found in XML files.")
+        print("No valid invoice data found in XML files.")
+        print("Press any key to exit...")
+        msvcrt.getch()
+        sys.exit(2)
 
     # sort invoices by date/time, then by invoice number
     invoices.sort(
@@ -227,6 +256,8 @@ def main():
     out_path = os.path.join(args.output_dir, out_file)
     write_csv(rows, out_path)
     print("CSV generated:", out_path)
+    print("Press any key to exit...")
+    msvcrt.getch()
 
 
 if __name__ == "__main__":
