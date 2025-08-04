@@ -11,14 +11,16 @@ The script follows the specification in PRD 'XML 轉 CSV 轉換器'.
 
 import argparse
 import csv
+import logging
 import msvcrt
 import os
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-__version__ = "0.0.1"
+__version__ = "1.0.0"
 
 NAMESPACE = {"inv": "urn:GEINV:eInvoiceMessage:A0401:3.1"}
 # Column counts for each record type, based on CSV sample analysis.
@@ -170,6 +172,72 @@ def get_base_path():
     return base_path
 
 
+def setup_logging(log_dir: str, mode: str) -> logging.Logger:
+    """Setup logging for auto mode."""
+    if mode != "auto":
+        return None
+
+    os.makedirs(log_dir, exist_ok=True)
+    now = datetime.now()
+    log_filename = f"invoice_xml_to_csv_{now.strftime('%Y%m%d_%H%M%S')}.log"
+    log_path = os.path.join(log_dir, log_filename)
+
+    logger = logging.getLogger("invoice_xml_to_csv")
+    logger.setLevel(logging.INFO)
+
+    # Clear any existing handlers
+    for handler in logger.handlers[:]:
+        logger.removeHandler(handler)
+
+    # File handler
+    file_handler = logging.FileHandler(log_path, encoding="utf-8")
+    file_handler.setLevel(logging.INFO)
+
+    # Console handler
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+
+    # Formatter
+    formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+    file_handler.setFormatter(formatter)
+    console_handler.setFormatter(formatter)
+
+    logger.addHandler(file_handler)
+    logger.addHandler(console_handler)
+
+    return logger
+
+
+def create_timestamped_dir(base_dir: str) -> str:
+    """Create timestamped directory structure: base_dir/YYYYMMDD/HH/"""
+    now = datetime.now()
+    date_str = now.strftime("%Y%m%d")
+    hour_str = now.strftime("%H")
+
+    timestamped_dir = os.path.join(base_dir, date_str, hour_str)
+    os.makedirs(timestamped_dir, exist_ok=True)
+    return timestamped_dir
+
+
+def move_file_to_dir(
+    src_path: str, dest_dir: str, logger: logging.Logger = None
+) -> bool:
+    """Move a file to destination directory. Returns True if successful."""
+    try:
+        filename = os.path.basename(src_path)
+        dest_path = os.path.join(dest_dir, filename)
+        shutil.move(src_path, dest_path)
+        if logger:
+            logger.info(f"Moved {src_path} to {dest_path}")
+        return True
+    except Exception as e:
+        if logger:
+            logger.error(f"Failed to move {src_path} to {dest_dir}: {e}")
+        else:
+            print(f"Error moving file {src_path}: {e}")
+        return False
+
+
 def main():
     print(f"invoice_xml_to_csv.py v{__version__}")
     base_path = get_base_path()
@@ -179,59 +247,146 @@ def main():
         description="Convert A0401 XML files to a merged CSV."
     )
     parser.add_argument(
-        "-i",
-        "--input-dir",
-        default=os.path.join(base_path, "input", "invoice"),
-        help="Folder with A0401 XML files (default: input)",
+        "--mode",
+        choices=["auto", "manual"],
+        default="auto",
+        help="Operation mode: auto (for scheduled execution) or manual (default: manual)",
+    )
+    parser.add_argument("-i", "--input-dir", help="Folder with A0401 XML files")
+    parser.add_argument("-o", "--output-dir", help="Folder to write CSV")
+    parser.add_argument(
+        "--backup-dir", help="Folder to backup processed XML files (auto mode only)"
     )
     parser.add_argument(
-        "-o",
-        "--output-dir",
-        default=os.path.join(base_path, "output", "invoice"),
-        help="Folder to write CSV (default: output)",
+        "--error-dir", help="Folder to move failed XML files (auto mode only)"
     )
     parser.add_argument(
         "--seller-phone", default="", help="Seller phone number (optional)"
     )
     args = parser.parse_args()
 
+    # Set default paths based on mode
+    if args.mode == "auto":
+        if not args.input_dir:
+            args.input_dir = r"C:\Users\Administrator\Desktop\EGUI\UpCast\A0401\SRC"
+        if not args.output_dir:
+            args.output_dir = r"C:\Users\Administrator\Desktop\EGUI\UpCast\A0401\OUTPUT"
+        if not args.backup_dir:
+            args.backup_dir = r"C:\Users\Administrator\Desktop\EGUI\UpCast\A0401\BAK"
+        if not args.error_dir:
+            args.error_dir = r"C:\Users\Administrator\Desktop\EGUI\UpCast\A0401\ERR"
+    else:  # manual mode
+        if not args.input_dir:
+            args.input_dir = os.path.join(base_path, "input", "invoice")
+        if not args.output_dir:
+            args.output_dir = os.path.join(base_path, "output", "invoice")
+
+    print(f"Input directory: {args.input_dir}")
+    print(f"Output directory: {args.output_dir}")
+    # assert False
+
     # Create directories if they don't exist
     os.makedirs(args.input_dir, exist_ok=True)
     os.makedirs(args.output_dir, exist_ok=True)
+
+    # Setup logging and timestamped directories for auto mode
+    logger = None
+    if args.mode == "auto":
+        os.makedirs(args.backup_dir, exist_ok=True)
+        os.makedirs(args.error_dir, exist_ok=True)
+        logger = setup_logging(args.output_dir, args.mode)
+        if logger:
+            logger.info(f"Starting invoice_xml_to_csv.py v{__version__} in auto mode")
+            logger.info(f"Input directory: {args.input_dir}")
+            logger.info(f"Output directory: {args.output_dir}")
+            logger.info(f"Backup directory: {args.backup_dir}")
+            logger.info(f"Error directory: {args.error_dir}")
 
     xml_paths = [
         os.path.join(args.input_dir, f)
         for f in os.listdir(args.input_dir)
         if f.lower().endswith(".xml")
     ]
-    print(f"Found {len(xml_paths)} XML files in {args.input_dir}")
+
+    message = f"Found {len(xml_paths)} XML files in {args.input_dir}"
+    print(message)
+    if logger:
+        logger.info(message)
+
     if not xml_paths:
-        print("No XML files found in input directory")
-        print("Press any key to exit...")
-        msvcrt.getch()
+        message = "No XML files found in input directory"
+        print(message)
+        if logger:
+            logger.info(message)
+        if args.mode == "manual":
+            print("Press any key to exit...")
+            msvcrt.getch()
         sys.exit()
 
     invoices = []
     ref_seller = None
+    failed_files = []
+
+    # Create timestamped directories for auto mode
+    if args.mode == "auto":
+        timestamped_backup_dir = create_timestamped_dir(args.backup_dir)
+        timestamped_error_dir = create_timestamped_dir(args.error_dir)
+        timestamped_output_dir = create_timestamped_dir(args.output_dir)
+
     for path in xml_paths:
-        data = parse_invoice(path)
-        if data is None:
-            continue
+        try:
+            data = parse_invoice(path)
+            if data is None:
+                if args.mode == "auto":
+                    # Move failed file to error directory
+                    move_file_to_dir(path, timestamped_error_dir, logger)
+                    failed_files.append(path)
+                    continue
+                else:
+                    continue
 
-        if ref_seller is None:
-            ref_seller = data["seller"]
-        elif data["seller"]["Identifier"] != ref_seller["Identifier"]:
-            print(f"Seller mismatch in file {path}")
-            print("Press any key to exit...")
-            msvcrt.getch()
-            sys.exit(1)
+            if ref_seller is None:
+                ref_seller = data["seller"]
+            elif data["seller"]["Identifier"] != ref_seller["Identifier"]:
+                error_msg = f"Seller mismatch in file {path}"
+                print(error_msg)
+                if logger:
+                    logger.error(error_msg)
+                if args.mode == "auto":
+                    # Move failed file to error directory
+                    move_file_to_dir(path, timestamped_error_dir, logger)
+                    failed_files.append(path)
+                    continue
+                else:
+                    print("Press any key to exit...")
+                    msvcrt.getch()
+                    sys.exit(1)
 
-        invoices.append(data)
+            invoices.append(data)
+
+        except Exception as e:
+            error_msg = f"Error processing file {path}: {e}"
+            print(error_msg)
+            if logger:
+                logger.error(error_msg)
+            if args.mode == "auto":
+                # Move failed file to error directory
+                move_file_to_dir(path, timestamped_error_dir, logger)
+                failed_files.append(path)
+                continue
+            else:
+                print("Press any key to exit...")
+                msvcrt.getch()
+                sys.exit(1)
 
     if not invoices:
-        print("No valid invoice data found in XML files.")
-        print("Press any key to exit...")
-        msvcrt.getch()
+        message = "No valid invoice data found in XML files."
+        print(message)
+        if logger:
+            logger.warning(message)
+        if args.mode == "manual":
+            print("Press any key to exit...")
+            msvcrt.getch()
         sys.exit(2)
 
     # sort invoices by date/time, then by invoice number
@@ -253,11 +408,32 @@ def main():
     first_no = invoices[0]["invoice"]["InvoiceNumber"]
     last_no = invoices[-1]["invoice"]["InvoiceNumber"]
     out_file = f"A0401_合併_{first_no}～{last_no}.csv"
-    out_path = os.path.join(args.output_dir, out_file)
+
+    # Determine output path based on mode
+    if args.mode == "auto":
+        out_path = os.path.join(timestamped_output_dir, out_file)
+    else:
+        out_path = os.path.join(args.output_dir, out_file)
+
     write_csv(rows, out_path)
-    print("CSV generated:", out_path)
-    print("Press any key to exit...")
-    msvcrt.getch()
+    message = f"CSV generated: {out_path}"
+    print(message)
+    if logger:
+        logger.info(message)
+
+    # Move processed files to backup directory in auto mode
+    if args.mode == "auto":
+        successful_files = [path for path in xml_paths if path not in failed_files]
+        for xml_path in successful_files:
+            move_file_to_dir(xml_path, timestamped_backup_dir, logger)
+
+        summary_msg = f"Processing completed. Processed: {len(successful_files)}, Failed: {len(failed_files)}"
+        print(summary_msg)
+        if logger:
+            logger.info(summary_msg)
+    else:
+        print("Press any key to exit...")
+        msvcrt.getch()
 
 
 if __name__ == "__main__":
